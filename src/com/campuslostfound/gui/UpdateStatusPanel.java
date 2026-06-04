@@ -29,7 +29,7 @@ public class UpdateStatusPanel extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(20, 40, 20, 40));
 
         // Title
-        JLabel title = new JLabel("Update Item Status");
+        JLabel title = new JLabel("Update Item Status  [Admin Only]");
         title.setFont(new Font("Segoe UI", Font.BOLD, 16));
         title.setForeground(GUIUtils.PRIMARY);
         add(title, BorderLayout.NORTH);
@@ -63,13 +63,13 @@ public class UpdateStatusPanel extends JPanel {
 
         // Center section
         JPanel centerPanel = new JPanel(new BorderLayout(0, 10));
-        centerPanel.add(idPanel, BorderLayout.NORTH);
-        centerPanel.add(new JScrollPane(infoArea), BorderLayout.CENTER);
-        centerPanel.add(statusPanel, BorderLayout.SOUTH);
+        centerPanel.add(idPanel,                    BorderLayout.NORTH);
+        centerPanel.add(new JScrollPane(infoArea),  BorderLayout.CENTER);
+        centerPanel.add(statusPanel,                BorderLayout.SOUTH);
         add(centerPanel, BorderLayout.CENTER);
 
         // Hint at the bottom
-        JLabel hint = new JLabel("Tip: You can find Item IDs in the 'All Items' or 'Search' tabs.");
+        JLabel hint = new JLabel("Tip: Find Item IDs in the 'All Items' or 'Search' tabs.  |  'Returned to Owner' permanently removes the item.");
         hint.setFont(new Font("Segoe UI", Font.ITALIC, 11));
         hint.setForeground(Color.GRAY);
         add(hint, BorderLayout.SOUTH);
@@ -129,19 +129,43 @@ public class UpdateStatusPanel extends JPanel {
             return;
         }
 
-        manager.updateStatus(currentItem.getId(), newStatus);
+        // "Returned to Owner" removes the item from the system entirely
+        if (newStatus == ItemStatus.RETURNED) {
+            int confirm = JOptionPane.showConfirmDialog(this,
+                "\"" + currentItem.getName() + "\" will be marked as returned\n" +
+                "and permanently removed from the system. Continue?",
+                "Confirm Return", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
 
-        JOptionPane.showMessageDialog(this,
-            "Status updated!\n" + currentItem.getName() + " -> " + newStatus,
-            "Success", JOptionPane.INFORMATION_MESSAGE);
+            if (confirm != JOptionPane.YES_OPTION) return;
 
-        lookupItem();
+            manager.removeItem(currentItem.getId());
+            JOptionPane.showMessageDialog(this,
+                "\"" + currentItem.getName() + "\" has been returned to its owner\nand removed from the system.",
+                "Item Returned", JOptionPane.INFORMATION_MESSAGE);
+        } else {
+            manager.updateStatus(currentItem.getId(), newStatus);
+            JOptionPane.showMessageDialog(this,
+                "Status updated!\n" + currentItem.getName() + " -> " + newStatus,
+                "Success", JOptionPane.INFORMATION_MESSAGE);
+        }
+
+        // Reset the panel after any action
+        resetPanel();
         mainFrame.afterStatusUpdated();
+    }
+
+    private void resetPanel() {
+        currentItem = null;
+        idField.setText("");
+        infoArea.setText("Enter an Item ID above and click 'Lookup Item'.");
+        statusCombo.setEnabled(false);
+        updateBtn.setEnabled(false);
     }
 
     public void refresh() {
         if (currentItem != null) {
             currentItem = manager.findById(currentItem.getId());
+            if (currentItem == null) resetPanel();
         }
     }
 }

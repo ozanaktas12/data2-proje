@@ -12,6 +12,8 @@ public class MainFrame extends JFrame {
     private SearchPanel       searchPanel;
     private UpdateStatusPanel updateStatusPanel;
     private JTabbedPane       tabs;
+    private JButton           adminBtn;
+    private boolean           isAdmin = false;
 
     public MainFrame(ItemManager manager) {
         buildWindow(manager);
@@ -33,14 +35,22 @@ public class MainFrame extends JFrame {
         headerTitle.setFont(new Font("Segoe UI", Font.BOLD, 18));
         headerTitle.setForeground(Color.WHITE);
 
-        JLabel subTitle = new JLabel("University Item Management System   ");
-        subTitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        subTitle.setForeground(new Color(187, 222, 251));
+        // Admin button in the top-right corner
+        JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 13));
+        rightPanel.setBackground(GUIUtils.PRIMARY);
+        adminBtn = new JButton("Admin Login");
+        adminBtn.setBackground(new Color(13, 71, 161));
+        adminBtn.setForeground(Color.WHITE);
+        adminBtn.setOpaque(true);
+        adminBtn.setBorderPainted(false);
+        adminBtn.setFocusPainted(false);
+        adminBtn.addActionListener(e -> handleAdminButton());
+        rightPanel.add(adminBtn);
 
         header.add(headerTitle, BorderLayout.WEST);
-        header.add(subTitle, BorderLayout.EAST);
+        header.add(rightPanel,  BorderLayout.EAST);
 
-        // Panels - 'this' (MainFrame) is passed so panels can call back
+        // Panels — 'this' is passed so panels can call back
         allItemsPanel     = new ItemListPanel(manager);
         addItemPanel      = new AddItemPanel(manager, this);
         searchPanel       = new SearchPanel(manager);
@@ -54,7 +64,10 @@ public class MainFrame extends JFrame {
         tabs.addTab("  Search  ",        searchPanel);
         tabs.addTab("  Update Status  ", updateStatusPanel);
 
-        // Refresh data when switching tabs
+        // Update Status tab is locked until admin logs in
+        tabs.setEnabledAt(3, false);
+        tabs.setToolTipTextAt(3, "Admin login required");
+
         tabs.addChangeListener(e -> {
             int i = tabs.getSelectedIndex();
             if (i == 0) {
@@ -70,9 +83,43 @@ public class MainFrame extends JFrame {
         statusBar.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(200, 200, 200)));
         statusBar.add(new JLabel("  Data Structures: LinkedList + Binary Search Tree"));
 
-        add(header, BorderLayout.NORTH);
-        add(tabs, BorderLayout.CENTER);
+        add(header,    BorderLayout.NORTH);
+        add(tabs,      BorderLayout.CENTER);
         add(statusBar, BorderLayout.SOUTH);
+    }
+
+    private void handleAdminButton() {
+        if (!isAdmin) {
+            // Show login dialog
+            AdminLoginDialog dialog = new AdminLoginDialog(this);
+            dialog.setVisible(true);
+
+            if (dialog.isLoginSuccess()) {
+                isAdmin = true;
+                tabs.setEnabledAt(3, true);
+                tabs.setToolTipTextAt(3, null);
+                adminBtn.setText("Logout");
+                adminBtn.setBackground(new Color(183, 28, 28)); // red = logged in
+                JOptionPane.showMessageDialog(this,
+                    "Welcome, Admin! Update Status tab is now unlocked.",
+                    "Login Successful", JOptionPane.INFORMATION_MESSAGE);
+            }
+        } else {
+            // Confirm logout
+            int choice = JOptionPane.showConfirmDialog(this,
+                "Logout from admin?", "Logout", JOptionPane.YES_NO_OPTION);
+
+            if (choice == JOptionPane.YES_OPTION) {
+                isAdmin = false;
+                tabs.setEnabledAt(3, false);
+                tabs.setToolTipTextAt(3, "Admin login required");
+                if (tabs.getSelectedIndex() == 3) {
+                    tabs.setSelectedIndex(0);
+                }
+                adminBtn.setText("Admin Login");
+                adminBtn.setBackground(new Color(13, 71, 161));
+            }
+        }
     }
 
     // Called by AddItemPanel after a new item is submitted
@@ -81,7 +128,7 @@ public class MainFrame extends JFrame {
         tabs.setSelectedIndex(0);
     }
 
-    // Called by UpdateStatusPanel after a status is changed
+    // Called by UpdateStatusPanel after a status change or item removal
     public void afterStatusUpdated() {
         allItemsPanel.refresh();
     }

@@ -37,6 +37,7 @@ public class GUIUtils {
         headerRenderer.setOpaque(true);
         headerRenderer.setHorizontalAlignment(JLabel.CENTER);
         table.getTableHeader().setDefaultRenderer(headerRenderer);
+        table.getTableHeader().setReorderingAllowed(false); // prevent column dragging
 
         // Set each column's preferred width
         for (int i = 0; i < columnWidths.length; i++) {
