@@ -138,15 +138,31 @@ public class UpdateStatusPanel extends JPanel {
 
             if (confirm != JOptionPane.YES_OPTION) return;
 
-            manager.removeItem(currentItem.getId());
-            JOptionPane.showMessageDialog(this,
-                "\"" + currentItem.getName() + "\" has been returned to its owner\nand removed from the system.",
-                "Item Returned", JOptionPane.INFORMATION_MESSAGE);
+            String itemName = currentItem.getName(); // save name before removal
+            boolean removed = manager.removeItem(currentItem.getId());
+
+            if (removed) {
+                JOptionPane.showMessageDialog(this,
+                    "\"" + itemName + "\" has been returned to its owner\nand removed from the system.",
+                    "Item Returned", JOptionPane.INFORMATION_MESSAGE);
+            } else {
+                JOptionPane.showMessageDialog(this,
+                    "Could not remove the item. Please try again.",
+                    "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
         } else {
-            manager.updateStatus(currentItem.getId(), newStatus);
-            JOptionPane.showMessageDialog(this,
-                "Status updated!\n" + currentItem.getName() + " -> " + newStatus,
-                "Success", JOptionPane.INFORMATION_MESSAGE);
+            boolean updated = manager.updateStatus(currentItem.getId(), newStatus);
+            if (updated) {
+                JOptionPane.showMessageDialog(this,
+                    "Status updated!\n" + currentItem.getName() + " -> " + newStatus,
+                    "Success", JOptionPane.INFORMATION_MESSAGE);
+            } else {
+                JOptionPane.showMessageDialog(this,
+                    "Could not update the status. Please try again.",
+                    "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
         }
 
         // Reset the panel after any action

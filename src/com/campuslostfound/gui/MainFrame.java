@@ -35,7 +35,6 @@ public class MainFrame extends JFrame {
         headerTitle.setFont(new Font("Segoe UI", Font.BOLD, 18));
         headerTitle.setForeground(Color.WHITE);
 
-        // Admin button in the top-right corner
         JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 13));
         rightPanel.setBackground(GUIUtils.PRIMARY);
         adminBtn = new JButton("Admin Login");
@@ -50,29 +49,27 @@ public class MainFrame extends JFrame {
         header.add(headerTitle, BorderLayout.WEST);
         header.add(rightPanel,  BorderLayout.EAST);
 
-        // Panels — 'this' is passed so panels can call back
+        // Create all panels
         allItemsPanel     = new ItemListPanel(manager);
         addItemPanel      = new AddItemPanel(manager, this);
         searchPanel       = new SearchPanel(manager);
         updateStatusPanel = new UpdateStatusPanel(manager, this);
 
-        // Tabs
+        // Only 3 tabs for regular users — Update Status is completely hidden
         tabs = new JTabbedPane();
         tabs.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        tabs.addTab("  All Items  ",     allItemsPanel);
-        tabs.addTab("  Report Item  ",   addItemPanel);
-        tabs.addTab("  Search  ",        searchPanel);
-        tabs.addTab("  Update Status  ", updateStatusPanel);
+        tabs.addTab("  All Items  ",   allItemsPanel);
+        tabs.addTab("  Report Item  ", addItemPanel);
+        tabs.addTab("  Search  ",      searchPanel);
 
-        // Update Status tab is locked until admin logs in
-        tabs.setEnabledAt(3, false);
-        tabs.setToolTipTextAt(3, "Admin login required");
-
+        // Refresh the correct panel when switching tabs.
+        // Use indexOfComponent() instead of magic numbers so it still works
+        // when the Update Status tab is added/removed dynamically.
         tabs.addChangeListener(e -> {
             int i = tabs.getSelectedIndex();
-            if (i == 0) {
+            if (i == tabs.indexOfComponent(allItemsPanel)) {
                 allItemsPanel.refresh();
-            } else if (i == 3) {
+            } else if (i == tabs.indexOfComponent(updateStatusPanel)) {
                 updateStatusPanel.refresh();
             }
         });
@@ -90,45 +87,41 @@ public class MainFrame extends JFrame {
 
     private void handleAdminButton() {
         if (!isAdmin) {
-            // Show login dialog
             AdminLoginDialog dialog = new AdminLoginDialog(this);
             dialog.setVisible(true);
 
             if (dialog.isLoginSuccess()) {
                 isAdmin = true;
-                tabs.setEnabledAt(3, true);
-                tabs.setToolTipTextAt(3, null);
+                // Add the Update Status tab — now visible for the first time
+                tabs.insertTab("  Update Status  ", null, updateStatusPanel, null, 3);
                 adminBtn.setText("Logout");
-                adminBtn.setBackground(new Color(183, 28, 28)); // red = logged in
+                adminBtn.setBackground(new Color(183, 28, 28));
                 JOptionPane.showMessageDialog(this,
-                    "Welcome, Admin! Update Status tab is now unlocked.",
+                    "Welcome, Admin! Update Status tab is now available.",
                     "Login Successful", JOptionPane.INFORMATION_MESSAGE);
             }
         } else {
-            // Confirm logout
             int choice = JOptionPane.showConfirmDialog(this,
                 "Logout from admin?", "Logout", JOptionPane.YES_NO_OPTION);
 
             if (choice == JOptionPane.YES_OPTION) {
                 isAdmin = false;
-                tabs.setEnabledAt(3, false);
-                tabs.setToolTipTextAt(3, "Admin login required");
-                if (tabs.getSelectedIndex() == 3) {
+                // Switch away before removing the tab
+                if (tabs.getSelectedIndex() == tabs.indexOfComponent(updateStatusPanel)) {
                     tabs.setSelectedIndex(0);
                 }
+                tabs.remove(updateStatusPanel); // completely remove the tab
                 adminBtn.setText("Admin Login");
                 adminBtn.setBackground(new Color(13, 71, 161));
             }
         }
     }
 
-    // Called by AddItemPanel after a new item is submitted
     public void afterItemAdded() {
         allItemsPanel.refresh();
         tabs.setSelectedIndex(0);
     }
 
-    // Called by UpdateStatusPanel after a status change or item removal
     public void afterStatusUpdated() {
         allItemsPanel.refresh();
     }
